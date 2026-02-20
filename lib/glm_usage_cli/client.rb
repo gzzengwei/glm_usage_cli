@@ -27,7 +27,8 @@ module GlmUsageCli
 
     def tool_usage(start_time: nil, end_time: nil)
       times = calculate_time_range(start_time, end_time)
-      get_usage('/api/monitor/usage/tool-usage', times)
+      result = get_usage('/api/monitor/usage/tool-usage', times)
+      transform_tool_usage(result)
     end
 
     def quota_limit
@@ -127,6 +128,30 @@ module GlmUsageCli
         'time' => 'TOTAL',
         'calls' => total_usage['totalModelCallCount'] || 0,
         'tokens' => total_usage['totalTokensUsage'] || 0
+      }
+
+      result
+    end
+
+    def transform_tool_usage(data)
+      x_time = data['x_time'] || []
+      network_search_count = data['networkSearchCount'] || []
+      web_read_mcp_count = data['webReadMcpCount'] || []
+      total_usage = data['totalUsage'] || {}
+
+      result = x_time.zip(network_search_count, web_read_mcp_count).map do |time, search, web_read|
+        {
+          'time' => time,
+          'networkSearch' => search || 0,
+          'webRead' => web_read || 0
+        }
+      end
+
+      # Append totals row
+      result << {
+        'time' => 'TOTAL',
+        'networkSearch' => total_usage['totalNetworkSearchCount'] || 0,
+        'webRead' => total_usage['totalWebReadMcpCount'] || 0
       }
 
       result
