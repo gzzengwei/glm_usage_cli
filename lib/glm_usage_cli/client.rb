@@ -21,7 +21,8 @@ module GlmUsageCli
 
     def model_usage(start_time: nil, end_time: nil)
       times = calculate_time_range(start_time, end_time)
-      get_usage('/api/monitor/usage/model-usage', times)
+      result = get_usage('/api/monitor/usage/model-usage', times)
+      transform_model_usage(result)
     end
 
     def tool_usage(start_time: nil, end_time: nil)
@@ -105,6 +106,30 @@ module GlmUsageCli
         end
       end
       data
+    end
+
+    def transform_model_usage(data)
+      x_time = data['x_time'] || []
+      model_call_count = data['modelCallCount'] || []
+      tokens_usage = data['tokensUsage'] || []
+      total_usage = data['totalUsage'] || {}
+
+      result = x_time.zip(model_call_count, tokens_usage).map do |time, calls, tokens|
+        {
+          'time' => time,
+          'calls' => calls || 0,
+          'tokens' => tokens || 0
+        }
+      end
+
+      # Append totals row
+      result << {
+        'time' => 'TOTAL',
+        'calls' => total_usage['totalModelCallCount'] || 0,
+        'tokens' => total_usage['totalTokensUsage'] || 0
+      }
+
+      result
     end
   end
 end
