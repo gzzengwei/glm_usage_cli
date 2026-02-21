@@ -122,7 +122,11 @@ module GlmUsageCli
     end
 
     def output_result(result)
-      if @options[:pretty]
+      if @options[:format] == 'table'
+        # For quota, pass the limits array; for others, pass the whole result
+        table_data = result.is_a?(Hash) && result['limits'] ? result['limits'] : result
+        puts TableFormatter.format(table_data)
+      elsif @options[:pretty]
         puts JSON.pretty_generate(result)
       else
         puts JSON.generate(result)
