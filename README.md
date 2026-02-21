@@ -8,6 +8,8 @@ A Ruby command-line tool for querying GLM Coding Plan usage statistics from Z.ai
 - Query tool (MCP) usage statistics
 - Query quota limits
 - Support multiple platforms (Z.ai, ZHIPU production, ZHIPU development)
+- **JSON output in array-of-objects format** (easy to parse and filter)
+- **Markdown table output** (human-readable terminal output)
 - Pretty JSON output formatting
 - Custom time range queries
 - Uses only Ruby standard library (no external dependencies)
@@ -67,6 +69,20 @@ ruby bin/glm-usage tool-usage
 
 ### Options
 
+#### Output Format
+
+By default, output is JSON. Use `--format table` for human-readable Markdown tables:
+
+```bash
+# JSON format (default)
+ruby bin/glm-usage model-usage
+
+# Table format
+ruby bin/glm-usage model-usage --format table
+ruby bin/glm-usage tool-usage -f table
+ruby bin/glm-usage quota --format table
+```
+
 #### Platform Selection
 
 ```bash
@@ -100,7 +116,7 @@ ruby bin/glm-usage --version
 
 ## Examples
 
-### Example 1: Check Current Quota
+### Example 1: Check Current Quota (JSON)
 
 ```bash
 $ ruby bin/glm-usage quota
@@ -126,25 +142,53 @@ $ ruby bin/glm-usage quota
 }
 ```
 
-### Example 2: Get Model Usage with Custom Time Range
+### Example 2: Get Model Usage (JSON)
 
 ```bash
-$ ruby bin/glm-usage model-usage \
-  --start-time "2025-12-29 00:00:00" \
-  --end-time "2025-12-29 12:00:00" \
-  --no-pretty
-{"x_time":["2025-12-29 00:00","2025-12-29 01:00",...],"modelCallCount":[...],"tokensUsage":[...]}
+$ ruby bin/glm-usage model-usage --start-time "2026-02-12 00:00:00" --end-time "2026-02-12 05:00:00"
+[
+  {"time": "2026-02-12 00:00", "calls": 0, "tokens": 0},
+  {"time": "2026-02-12 01:00", "calls": 0, "tokens": 0},
+  {"time": "2026-02-12 02:00", "calls": 5, "tokens": 62414},
+  {"time": "2026-02-12 03:00", "calls": 0, "tokens": 0},
+  {"time": "2026-02-12 04:00", "calls": 0, "tokens": 0},
+  {"time": "TOTAL", "calls": 5, "tokens": 62414}
+]
 ```
 
-### Example 3: Get Tool Usage on Different Platform
+### Example 3: Get Model Usage (Table)
 
 ```bash
-$ ruby bin/glm-usage tool-usage --platform zai
-{
-  "x_time": [...],
-  "networkSearchCount": [...],
-  "webReadMcpCount": [...]
-}
+$ ruby bin/glm-usage model-usage --format table --start-time "2026-02-12 00:00:00" --end-time "2026-02-12 05:00:00"
+| Time            | Calls | Tokens |
+|-----------------|-------|--------|
+| 2026-02-12 00:00|     0 |      0 |
+| 2026-02-12 01:00|     0 |      0 |
+| 2026-02-12 02:00|     5 |  62414 |
+| 2026-02-12 03:00|     0 |      0 |
+| 2026-02-12 04:00|     0 |      0 |
+| TOTAL           |     5 |  62414 |
+```
+
+### Example 4: Get Tool Usage (Table)
+
+```bash
+$ ruby bin/glm-usage tool-usage --format table
+| Time            | Network Search | Web Read |
+|-----------------|----------------|----------|
+| 2026-02-12 00:00|              0 |        0 |
+| 2026-02-12 01:00|              0 |        0 |
+| TOTAL           |              0 |        0 |
+```
+
+### Example 5: Get Quota (Table)
+
+```bash
+$ ruby bin/glm-usage quota --format table
+| Type               | Current Usage | Total | Percentage |
+|--------------------|---------------|-------|------------|
+| MCP usage(1 Month) |             0 |  1000 |          0 |
+| Token usage(5 Hour)|             0 |     - |          0 |
 ```
 
 ## API Endpoints
@@ -180,8 +224,9 @@ glm_usage_cli/
 │   ├── glm_usage_cli.rb       # Main module
 │   └── glm_usage_cli/
 │       ├── version.rb         # Version constant
-│       ├── client.rb          # API client
-│       └── cli.rb             # CLI interface
+│       ├── client.rb          # API client with JSON transformation
+│       ├── cli.rb             # CLI interface with format routing
+│       └── table_formatter.rb # Markdown table formatter
 ├── glm_usage_cli.gemspec      # Gem specification
 └── README.md                  # This file
 ```
@@ -199,9 +244,9 @@ The CLI provides clear error messages for common issues:
 - Missing API key
 - Invalid platform selection
 - Invalid time format
+- Invalid format selection
 - API errors (401, 400, etc.)
 
 ## License
 
 MIT License
-
