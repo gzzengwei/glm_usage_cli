@@ -9,7 +9,8 @@ module GlmUsageCli
       @args = args
       @options = {
         platform: 'zhipu',
-        pretty: true
+        pretty: true,
+        format: 'json'
       }
     end
 
@@ -85,12 +86,17 @@ module GlmUsageCli
           @options[:end_time] = time
         end
 
-        opts.on('--no-pretty', 
+        opts.on('-f', '--format FORMAT',
+                'Output format: json (default), table') do |format|
+          @options[:format] = format
+        end
+
+        opts.on('--no-pretty',
                 'Disable pretty JSON formatting') do
           @options[:pretty] = false
         end
 
-        opts.on('--debug', 
+        opts.on('--debug',
                 'Show debug information') do
           @options[:debug] = true
         end
